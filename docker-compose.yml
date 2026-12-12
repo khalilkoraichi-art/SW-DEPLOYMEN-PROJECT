@@ -1,0 +1,9 @@
+services:
+  app:
+    build: .
+    container_name: converter-app
+    ports:
+      - "5000:5000"
+    environment:
+      - STUDENT_ID=${STUDENT_ID:-20232022092}
+    restart: unless-stopped
