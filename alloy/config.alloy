@@ -1,0 +1,46 @@
+// 1. Find all running Docker containers
+discovery.docker "containers" {
+  host = "unix:///var/run/docker.sock"
+}
+
+// 2. Give each container a readable "container" label, keep only our app
+discovery.relabel "app_only" {
+  targets = discovery.docker.containers.targets
+
+  rule {
+    source_labels = ["__meta_docker_container_name"]
+    regex         = "/(.*)"
+    target_label  = "container"
+  }
+
+  rule {
+    source_labels = ["container"]
+    regex         = "converter-app"
+    action        = "keep"
+  }
+}
+
+// 3. Read the logs of those containers
+loki.source.docker "app_logs" {
+  host       = "unix:///var/run/docker.sock"
+  targets    = discovery.relabel.app_only.output
+  forward_to = [loki.process.json_level.receiver]
+}
+
+// 4. Parse the JSON log line and turn its "level" field into a label
+loki.process "json_level" {
+  stage.json {
+    expressions = { level = "level" }
+  }
+  stage.labels {
+    values = { level = "" }
+  }
+  forward_to = [loki.write.local.receiver]
+}
+
+// 5. Send everything to Loki
+loki.write "local" {
+  endpoint {
+    url = "http://loki:3100/loki/api/v1/push"
+  }
+}
