@@ -1,0 +1,43 @@
+{
+  "title": "Converter App Monitoring - 20232022092,20232022025.20222022563",
+  "uid": "converter-dash",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "5s",
+  "time": { "from": "now-15m", "to": "now" },
+  "panels": [
+    {
+      "id": 1, "type": "timeseries", "title": "Request rate per endpoint (req/s)",
+      "gridPos": { "x": 0, "y": 0, "w": 12, "h": 8 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [ { "refId": "A", "legendFormat": "{{endpoint}}",
+        "expr": "sum by (endpoint) (rate(http_requests_total[1m]))" } ]
+    },
+    {
+      "id": 2, "type": "timeseries", "title": "p95 response time (seconds)",
+      "gridPos": { "x": 12, "y": 0, "w": 12, "h": 8 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [ { "refId": "A", "legendFormat": "{{endpoint}}",
+        "expr": "histogram_quantile(0.95, sum by (le, endpoint) (rate(http_request_duration_seconds_bucket[1m])))" } ]
+    },
+    {
+      "id": 3, "type": "timeseries", "title": "Responses by status code (req/s)",
+      "gridPos": { "x": 0, "y": 8, "w": 12, "h": 8 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [ { "refId": "A", "legendFormat": "{{status}}",
+        "expr": "sum by (status) (rate(http_requests_total[1m]))" } ]
+    },
+    {
+      "id": 4, "type": "stat", "title": "Total requests",
+      "gridPos": { "x": 12, "y": 8, "w": 6, "h": 8 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [ { "refId": "A", "expr": "sum(http_requests_total)" } ]
+    },
+    {
+      "id": 5, "type": "stat", "title": "Server errors (5xx) total",
+      "gridPos": { "x": 18, "y": 8, "w": 6, "h": 8 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [ { "refId": "A", "expr": "sum(http_requests_total{status=~\"5..\"}) or vector(0)" } ]
+    }
+  ]
+}
