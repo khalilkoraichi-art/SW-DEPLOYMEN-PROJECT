@@ -5,6 +5,7 @@ import os
 import random
 import sys
 import time
+import math
 
 from flask import Flask, jsonify, request, g
 from prometheus_client import (CONTENT_TYPE_LATEST, Counter, Histogram,
@@ -78,18 +79,40 @@ def units():
 
 @app.get("/convert")
 def convert():
-    src, dst = request.args.get("from"), request.args.get("to")
+    src = request.args.get("from")
+    dst = request.args.get("to")
+    raw_value = request.args.get("value")
+
+    # Check that all required parameters are provided.
+    if not src or not dst or raw_value is None or raw_value == "":
+        log(logging.WARNING, "missing conversion parameters")
+        return jsonify(error="value, from, and to parameters are required"), 400
+
+    # Check that the value is a valid number.
     try:
-        value = float(request.args.get("value", ""))
+        value = float(raw_value)
     except ValueError:
-        log(logging.WARNING, "invalid value received",
-            value=request.args.get("value"))
+        log(logging.WARNING, "invalid value received", value=raw_value)
         return jsonify(error="value must be a number"), 400
 
+    # Reject NaN and positive/negative infinity.
+    if not math.isfinite(value):
+        log(logging.WARNING, "non-finite value received", value=raw_value)
+        return jsonify(error="value must be a finite number"), 400
+
+    # Perform conversion when both units belong to the same category.
     for table in (LENGTH, MASS):
         if src in table and dst in table:
             result = value * table[src] / table[dst]
-            log(logging.INFO, "conversion done", src=src, dst=dst, value=value)
+
+            log(
+                logging.INFO,
+                "conversion done",
+                src=src,
+                dst=dst,
+                value=value
+            )
+
             return jsonify(result=round(result, 4), unit=dst)
 
     log(logging.WARNING, "unsupported unit pair", src=src, dst=dst)
