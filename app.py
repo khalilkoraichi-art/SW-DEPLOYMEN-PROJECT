@@ -69,7 +69,23 @@ def record_metrics(response):
 
 @app.get("/health")
 def health():
-    return jsonify(status="ok", student_id=STUDENT_ID)
+    return jsonify(
+        status="ok",
+        students=[
+            {
+                "name": "MOHAMMED ATRAOUI",
+                "student_id": "20222022563"
+            },
+            {
+                "name": "SALAHEDDINE CAMEL",
+                "student_id": "20232022025"
+            },
+            {
+                "name": "KHALIL KORAICHI",
+                "student_id": "20232022092"
+            }
+        ]
+    )
 
 
 @app.get("/units")
